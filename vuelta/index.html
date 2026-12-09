@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Gastos · volver a la app</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font: 17px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    background: linear-gradient(180deg, #E9EEFF, #F5F6FA); color: #1C1C1E; }
+  @media (prefers-color-scheme: dark) { body { background: #000; color: #F2F2F7; } .card { background: #1C1C1E !important; } .gris { color: #8E8E93 !important; } }
+  .caja { width: min(360px, 88vw); text-align: center; }
+  .ok { width: 64px; height: 64px; border-radius: 50%; background: #34C759; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; }
+  .ok svg { width: 34px; height: 34px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.4px; }
+  .gris { color: #6E6E73; font-size: 15px; margin: 0 0 26px; }
+  .boton { display: block; width: 100%; box-sizing: border-box; padding: 15px; border-radius: 14px; border: 0;
+    background: #0A84FF; color: #fff; font: 600 17px -apple-system, sans-serif; text-decoration: none; }
+  .sec { margin-top: 12px; background: none; color: #0A84FF; font-weight: 500; }
+  .error { width: 64px; height: 64px; border-radius: 50%; background: #FF9F0A; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 34px; font-weight: 700; }
+  .nota { font-size: 13px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="caja" id="caja"></div>
+<script>
+// Página de vuelta de «Gastos»: el banco trae aquí al usuario con ?code=…&state=… (o ?error=…).
+// No guarda ni envía nada: solo pasa esos datos a la app de Scriptable en este mismo iPhone.
+// El código no sirve de nada sin la clave privada que solo está en el iPhone del usuario.
+(function () {
+  var en = /^en/i.test(navigator.language || "");
+  var T = en ? {
+    ok: "Bank authorised", okSub: "Back to Gastos to finish.", abrir: "Back to Gastos", copiar: "Copy link",
+    copiado: "Copied ✓ Now open Gastos and tap “Paste link”.", mal: "Not connected", malSub: "The bank didn't authorise access. You can try again from Gastos.",
+    nota: "This page stores nothing. It only passes the bank's answer to Gastos on this iPhone."
+  } : {
+    ok: "Banco autorizado", okSub: "Vuelve a Gastos para terminar.", abrir: "Volver a Gastos", copiar: "Copiar enlace",
+    copiado: "Copiado ✓ Ahora abre Gastos y toca «Pegar enlace».", mal: "No se ha conectado", malSub: "El banco no ha dado permiso. Puedes volver a intentarlo desde Gastos.",
+    nota: "Esta página no guarda nada. Solo pasa la respuesta del banco a Gastos en este iPhone."
+  };
+  var q = location.search.replace(/^\?/, "") || location.hash.replace(/^#/, "");
+  var p = new URLSearchParams(q);
+  var destino = "scriptable:///run/Gastos?" + q;
+  var caja = document.getElementById("caja");
+  var error = p.get("error") || !p.get("code");
+  var check = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  caja.innerHTML = (error ? '<div class="error">!</div><h1>' + T.mal + '</h1><p class="gris">' + T.malSub + '</p>'
+                          : '<div class="ok">' + check + '</div><h1>' + T.ok + '</h1><p class="gris">' + T.okSub + '</p>') +
+    '<a class="boton" href="' + destino.replace(/"/g, "&quot;") + '">' + T.abrir + '</a>' +
+    '<button class="boton sec" id="copiar">' + T.copiar + '</button>' +
+    '<p class="gris nota" id="nota">' + T.nota + '</p>';
+  document.getElementById("copiar").onclick = function () {
+    var txt = location.href;
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(function () {
+      var t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+    }).finally(function () { document.getElementById("nota").textContent = T.copiado; });
+  };
+  if (q) setTimeout(function () { location.replace(destino); }, 400);   // vuelve sola a la app (iOS pregunta «¿Abrir en Scriptable?»)
+})();
+</script>
+</body>
+</html>
